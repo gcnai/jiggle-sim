@@ -32,6 +32,12 @@ O QuadriFlow do Blender reconstrói a malha de cada modelo original com cerca de
 
 Um campo de deslocamentos move os vértices da região mamária e mantém a continuidade da pele na ligação ao tronco. O volume medido na malha determina a massa e, por conseguinte, a frequência de oscilação.
 
+## Versão Unity
+
+`unity/JiggleTissue` é uma adaptação para o Unity 2022.3 (Built-in Render Pipeline). Reproduz a física e a deformação dos vértices de `index.html`. `unity/JiggleTissueDemo` é um projeto de demonstração com o mesmo painel e os dois modelos. As ferramentas em `tools/` verificam a adaptação em relação a `index.html`.
+
+[Documentação do pacote Unity](unity/JiggleTissue/README.md) (em inglês)
+
 ## Licença
 
 [MIT](LICENSE)

@@ -32,6 +32,12 @@ QuadriFlow de Blender reconstruye la malla de cada modelo original con unos 13 0
 
 Un campo de desplazamiento mueve los vértices de la zona mamaria y mantiene la continuidad de la piel en la unión con el torso. El volumen medido en la malla determina la masa y, con ella, la frecuencia de oscilación.
 
+## Versión para Unity
+
+`unity/JiggleTissue` es una adaptación a Unity 2022.3 (Built-in Render Pipeline). Reproduce la física y la deformación de los vértices de `index.html`. `unity/JiggleTissueDemo` es un proyecto de demostración con el mismo panel y los dos modelos. Las herramientas de `tools/` comprueban la adaptación con respecto a `index.html`.
+
+[Documentación del paquete de Unity](unity/JiggleTissue/README.md) (en inglés)
+
 ## Licencia
 
 [MIT](LICENSE)

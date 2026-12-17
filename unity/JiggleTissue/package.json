@@ -1,0 +1,7 @@
+{
+  "name": "com.jigglesim.tissue",
+  "version": "0.1.0",
+  "displayName": "Jiggle Tissue",
+  "description": "Breast soft-tissue physics and vertex deformation ported from jiggle-sim (index.html). Built-in render pipeline.",
+  "unity": "2022.3"
+}

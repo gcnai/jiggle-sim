@@ -32,6 +32,12 @@ Blender’s QuadriFlow remeshes each original model to about 13,000 vertices. Bo
 
 A displacement field moves the breast vertices while keeping the skin continuous where it joins the torso. Breast volume measured from the mesh determines mass and therefore oscillation frequency.
 
+## Unity version
+
+`unity/JiggleTissue` is a port to Unity 2022.3 (Built-in Render Pipeline). It reproduces the physics and the vertex deformation of `index.html`. `unity/JiggleTissueDemo` is a demo project with the same panel and both models. The tools in `tools/` check the port against `index.html`.
+
+[Unity package documentation](unity/JiggleTissue/README.md) (in English)
+
 ## License
 
 [MIT](LICENSE)

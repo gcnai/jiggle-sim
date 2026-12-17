@@ -1,0 +1,10 @@
+Library/
+Temp/
+Logs/
+UserSettings/
+obj/
+*.csproj
+*.sln
+# made from ../../index.html by the demo's scene builder (models, materials, scene)
+Assets/Demo/Generated/
+Assets/Demo/Generated.meta

@@ -1,0 +1,49 @@
+// Test kernels: run the shader's per-vertex deformation on given points, for comparison with
+// TissueWarp.DeformVertex (C#, double precision). Deform: masks from the rest shape (JT_DeformSim);
+// DeformMasks: masks and their gradients given per vertex, as index.html's meshes carry them (JT_DeformSimMasks).
+#pragma kernel Deform
+#pragma kernel DeformMasks
+
+#include "Assets/JiggleTissue/Shaders/JiggleTissueCore.hlsl"
+
+StructuredBuffer<float3> _In;          // per vertex: p, n, t
+StructuredBuffer<float4> _InM;         // per vertex (DeformMasks): (gradient, mask) of side 0, of side 1
+RWStructuredBuffer<float4> _Out;       // per vertex: p (w: moved), n, t
+int _Count;
+float4 _E, _RP, _RN, _Rot0, _Rot1, _Rot2;
+float4 _C0, _A0, _B0, _F0, _K0, _C1, _A1, _B1, _F1, _K1;
+float _Expand, _Blend;
+
+JT_Side MakeSide(float s, float4 c, float4 a, float4 b, float4 f, float4 k)
+{
+    JT_Side st;
+    st.s = s; st.c = c.xyz; st.a = a.xyz; st.b = b.xyz; st.f = f.xyz; st.k = k.xyz; st.w = k.w;
+    return st;
+}
+
+[numthreads(64, 1, 1)]
+void Deform(uint id : SV_DispatchThreadID)
+{
+    if ((int)id >= _Count) return;
+    JT_Shape sh;
+    sh.E = _E.xyz; sh.zf = _E.w; sh.RP = _RP.xyz; sh.RN = _RN.xyz; sh.R0 = _Rot0.xyz; sh.R1 = _Rot1.xyz; sh.R2 = _Rot2.xyz;
+    float3 p = _In[3 * id], n = _In[3 * id + 1], t = _In[3 * id + 2];
+    bool moved = JT_DeformSim(p, n, t, 1.0, sh, MakeSide(-1, _C0, _A0, _B0, _F0, _K0), MakeSide(1, _C1, _A1, _B1, _F1, _K1), _Expand, _Blend);
+    _Out[3 * id] = float4(p, moved ? 1 : 0);
+    _Out[3 * id + 1] = float4(n, 0);
+    _Out[3 * id + 2] = float4(t, 0);
+}
+
+[numthreads(64, 1, 1)]
+void DeformMasks(uint id : SV_DispatchThreadID)
+{
+    if ((int)id >= _Count) return;
+    JT_Shape sh;
+    sh.E = _E.xyz; sh.zf = _E.w; sh.RP = _RP.xyz; sh.RN = _RN.xyz; sh.R0 = _Rot0.xyz; sh.R1 = _Rot1.xyz; sh.R2 = _Rot2.xyz;
+    float3 p = _In[3 * id], n = _In[3 * id + 1], t = _In[3 * id + 2];
+    float4 a = _InM[2 * id], b = _InM[2 * id + 1];
+    bool moved = JT_DeformSimMasks(p, n, t, sh, MakeSide(-1, _C0, _A0, _B0, _F0, _K0), MakeSide(1, _C1, _A1, _B1, _F1, _K1), a.w, a.xyz, b.w, b.xyz);
+    _Out[3 * id] = float4(p, moved ? 1 : 0);
+    _Out[3 * id + 1] = float4(n, 0);
+    _Out[3 * id + 2] = float4(t, 0);
+}

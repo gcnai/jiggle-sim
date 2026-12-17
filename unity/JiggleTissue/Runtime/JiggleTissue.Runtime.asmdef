@@ -1,0 +1,10 @@
+{
+    "name": "JiggleTissue.Runtime",
+    "rootNamespace": "JiggleTissue",
+    "references": [],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "autoReferenced": true,
+    "noEngineReferences": false
+}

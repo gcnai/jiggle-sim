@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Compile-only check of the Unity runtime scripts against Unity 2022.3's engine assembly (C# 9, .NET Standard 2.1).
+       dotnet build tools/unitycheck -p:UnityEditorDir="C:\Program Files\Unity\Hub\Editor\2022.3.22f1\Editor" -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <UnityEditorDir Condition="'$(UnityEditorDir)' == ''">C:\Program Files\Unity\Hub\Editor\2022.3.22f1\Editor</UnityEditorDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\..\unity\JiggleTissue\Runtime\*.cs" />
+    <Reference Include="UnityEngine.CoreModule">
+      <HintPath>$(UnityEditorDir)\Data\Managed\UnityEngine\UnityEngine.CoreModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+</Project>

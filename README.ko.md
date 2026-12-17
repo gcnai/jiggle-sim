@@ -32,6 +32,12 @@ WebGL을 지원하는 브라우저에서 `index.html`을 직접 여세요. 외�
 
 변위장이 유방 부위의 정점을 움직이며 몸통과 이어지는 피부는 연속적으로 늘어납니다. 메시에서 측정한 유방 부피가 질량을 결정하고 이에 따라 진동수가 정해집니다.
 
+## Unity 버전
+
+`unity/JiggleTissue`는 Unity 2022.3(빌트인 렌더 파이프라인)으로 옮긴 버전입니다. `index.html`의 물리와 정점 변형을 재현합니다. `unity/JiggleTissueDemo`는 같은 패널과 두 모델을 갖춘 데모 프로젝트입니다. `tools/`의 도구로 이식 결과가 `index.html`과 일치하는지 확인할 수 있습니다.
+
+[Unity 패키지 설명](unity/JiggleTissue/README.md) (영어)
+
 ## 라이선스
 
 [MIT](LICENSE)

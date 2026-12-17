@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net7.0</TargetFramework>
+    <!-- Unity 2022.3 compiles C# 9: keep the shared source within it -->
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <Optimize>true</Optimize>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\..\unity\JiggleTissue\Runtime\TissueSim.cs" Link="TissueSim.cs" />
+    <Compile Include="..\..\unity\JiggleTissue\Runtime\TissueWarp.cs" Link="TissueWarp.cs" />
+  </ItemGroup>
+</Project>

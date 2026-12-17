@@ -33,6 +33,12 @@
 - `Space`: ジャンプ
 - 右パネル: 動き (ウォーキング・ランニング・お辞儀など)、視点、表示、モデル、靭帯と質点のパラメータ
 
+## Unity 版
+
+`unity/JiggleTissue` は Unity 2022.3（Built-in レンダーパイプライン）への移植です。`index.html` の物理と頂点の変形を再現します。`unity/JiggleTissueDemo` は、同じパネルと 2 つのモデルを備えたデモプロジェクトです。`tools/` のツールで、移植が `index.html` と一致することを確認できます。
+
+[Unity パッケージの説明](unity/JiggleTissue/README.md)（英語）
+
 ## ライセンス
 
 [MIT](LICENSE)

@@ -32,6 +32,12 @@
 
 位移场驱动乳房区域的顶点，使其与躯干相接的皮肤保持连续。由网格测得的乳房体积决定质量，进而决定振动频率。
 
+## Unity 版
+
+`unity/JiggleTissue` 是移植到 Unity 2022.3（内置渲染管线）的版本，重现了 `index.html` 的物理和顶点变形。`unity/JiggleTissueDemo` 是演示项目，具有相同的面板和两个模型。`tools/` 中的工具用于确认移植结果与 `index.html` 一致。
+
+[Unity 包说明](unity/JiggleTissue/README.md)（英文）
+
 ## 许可证
 
 [MIT](LICENSE)

@@ -1,0 +1,39 @@
+// Volume correction on the GPU (index.html volCorrection, both sides every frame): one thread group per side,
+// one thread per quadrature point; the drawn volume V(D) and the rest volume V(0) are summed in group memory and
+// the cross-section scale w = sqrt(V / V0) is written to _JT_VolOut[side, 0] for the vertex shader.
+#pragma kernel Volume
+
+#include "JiggleTissueCore.hlsl"
+
+#define JT_VOL_THREADS 512
+
+StructuredBuffer<float4> _JT_Quad;     // [side * count + i]: rest point relative to c (xyz), weight (w)
+int _JT_QuadCount;
+int _JT_VolIterations;
+float _JT_Zf;
+float4 _JT_VA[2], _JT_VB[2], _JT_VF[2];   // node displacements per side
+RWTexture2D<float> _JT_VolOut;
+
+groupshared float sV[JT_VOL_THREADS];
+groupshared float sV0[JT_VOL_THREADS];
+
+[numthreads(JT_VOL_THREADS, 1, 1)]
+void Volume(uint3 gid : SV_GroupID, uint gi : SV_GroupIndex)
+{
+    uint side = gid.x;
+    float v = 0, v0 = 0;
+    if ((int)gi < _JT_QuadCount)
+    {
+        float4 p = _JT_Quad[side * _JT_QuadCount + gi];
+        v = p.w * JT_VolumeTerm(p.xyz, _JT_VA[side].xyz, _JT_VB[side].xyz, _JT_VF[side].xyz, _JT_Zf, _JT_VolIterations);
+        v0 = p.w * JT_VolumeTerm(p.xyz, 0, 0, 0, _JT_Zf, _JT_VolIterations);
+    }
+    sV[gi] = v; sV0[gi] = v0;
+    GroupMemoryBarrierWithGroupSync();
+    [unroll] for (uint s = JT_VOL_THREADS / 2; s > 0; s >>= 1)
+    {
+        if (gi < s) { sV[gi] += sV[gi + s]; sV0[gi] += sV0[gi + s]; }
+        GroupMemoryBarrierWithGroupSync();
+    }
+    if (gi == 0) _JT_VolOut[uint2(side, 0)] = sqrt(sV[0] / sV0[0]);
+}
