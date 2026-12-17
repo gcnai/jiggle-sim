@@ -31,3 +31,7 @@ Escolha a malha em **Modelo**. O navegador guarda a seleção. No primeiro model
 O QuadriFlow do Blender reconstrói a malha de cada modelo original com cerca de 13 000 vértices. As duas malhas estão incorporadas em `index.html`.
 
 Um campo de deslocamentos move os vértices da região mamária e mantém a continuidade da pele na ligação ao tronco. O volume medido na malha determina a massa e, por conseguinte, a frequência de oscilação.
+
+## Licença
+
+[MIT](LICENSE)

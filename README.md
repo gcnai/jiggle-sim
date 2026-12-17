@@ -31,3 +31,7 @@ Choose a mesh under **Model**. The browser saves the selection. In the first mod
 Blender’s QuadriFlow remeshes each original model to about 13,000 vertices. Both meshes are embedded in `index.html`.
 
 A displacement field moves the breast vertices while keeping the skin continuous where it joins the torso. Breast volume measured from the mesh determines mass and therefore oscillation frequency.
+
+## License
+
+[MIT](LICENSE)

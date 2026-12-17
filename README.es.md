@@ -31,3 +31,7 @@ Elige una malla en **Modelo**. El navegador guarda la selección. En el primer m
 QuadriFlow de Blender reconstruye la malla de cada modelo original con unos 13 000 vértices. Ambas mallas están integradas en `index.html`.
 
 Un campo de desplazamiento mueve los vértices de la zona mamaria y mantiene la continuidad de la piel en la unión con el torso. El volumen medido en la malla determina la masa y, con ella, la frecuencia de oscilación.
+
+## Licencia
+
+[MIT](LICENSE)
