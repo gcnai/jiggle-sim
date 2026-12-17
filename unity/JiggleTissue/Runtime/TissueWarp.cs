@@ -95,6 +95,7 @@ namespace JiggleTissue
         {
             public int s;          // −1 / +1
             public V3 c;           // chest-wall reference RestLocal(s)
+            public double early, late;
             public V3 a, b, f;     // node displacements (TissueSim.Displacement)
             public V3 k; public double w;   // volume correction: stretch axis (mirrored rest space) and cross-section scale
         }
@@ -228,6 +229,27 @@ namespace JiggleTissue
             r0 = r0 * idet; r1 = r1 * idet; r2 = r2 * idet;
             // columns of J_F − I: (J_F)_{ij} = r_i[j]
             f0 = new V3(r0.x - 1, r1.x, r2.x); f1 = new V3(r0.y, r1.y - 1, r2.y); f2 = new V3(r0.z, r1.z, r2.z - 1);
+
+            V3 r = x - st.c;
+            // Rise from the front, then fade above the attachment. The side mask also
+            // tapers toward the clavicle. Project along the upper slope (up and back)
+            // so the delayed pulse reaches the wall even where height barely changes.
+            double h = Math.Min(0.0, Math.Max(-1.0, (r.y - 0.060) / 0.070)) + Math.Min(1.0, Math.Max(0.0, (r.y - 0.135) / 0.070));
+            double l = r.x / 0.115;
+            double u = Math.Max(0.0, 1.0 - h*h);
+            double v = Math.Max(0.0, 1.0 - l*l);
+            double t = Math.Min(1.0, Math.Max(0.0, (0.65*r.y - 0.76*r.z + 0.055) / 0.140));
+            V3 front = new V3(0.0, 0.0, st.early);
+            V3 change = new V3(0.0, 0.72, 0.69)*st.late - front;
+            V3 wave = front + change*(t*t*(3.0 - 2.0*t));
+            V3 slope = change*(u*u*v*v*6.0*t*(1.0 - t) / 0.140);
+            V3 rx = wave*(-4.0*l*v*u*u / 0.115);
+            V3 ry = wave*(-4.0*h*u*v*v / 0.070) + slope*0.65;
+            V3 rz = slope*(-0.76);
+            dx += wave*(u*u*v*v);
+            f0 += rx;
+            f1 += ry;
+            f2 += rz;
         }
 
         /// <summary>

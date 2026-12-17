@@ -29,6 +29,7 @@ struct JT_Side
 {
     float s;               // −1 (character's right) / +1 (left)
     float3 c;              // chest-wall reference
+    float2 pulse;           // early / delayed upper surface displacement
     float3 a, b, f;        // displacement of the base / middle / front node
     float3 k;              // volume correction: stretch axis (mirrored rest space)
     float w;               //   and cross-section scale
@@ -138,6 +139,29 @@ void JT_SideDeform(float3 x, JT_Side st, JT_Shape sh, out float3 dx, out float3 
     float idet = 1.0 / dot(g0, r0);
     r0 *= idet; r1 *= idet; r2 *= idet;
     f0 = float3(r0.x - 1.0, r1.x, r2.x); f1 = float3(r0.y, r1.y - 1.0, r2.y); f2 = float3(r0.z, r1.z, r2.z - 1.0);
+
+    // Same compact profile and Jacobian as upperRipple in the WebGL vertex shader.
+    float3 r = x - st.c;
+    float2 pulse = st.pulse;
+    // Rise from the front, then fade above the attachment. The side mask also
+    // tapers toward the clavicle. Project along the upper slope (up and back)
+    // so the delayed pulse reaches the wall even where height barely changes.
+    float h = clamp((r.y - 0.060) / 0.070, -1.0, 0.0) + clamp((r.y - 0.135) / 0.070, 0.0, 1.0);
+    float l = r.x / 0.115;
+    float u = max(0.0, 1.0 - h*h);
+    float v = max(0.0, 1.0 - l*l);
+    float t = clamp((0.65*r.y - 0.76*r.z + 0.055) / 0.140, 0.0, 1.0);
+    float3 front = float3(0.0, 0.0, pulse.x);
+    float3 change = float3(0.0, 0.72, 0.69)*pulse.y - front;
+    float3 wave = front + change*(t*t*(3.0 - 2.0*t));
+    float3 slope = change*(u*u*v*v*6.0*t*(1.0 - t) / 0.140);
+    float3 rx = wave*(-4.0*l*v*u*u / 0.115);
+    float3 ry = wave*(-4.0*h*u*v*v / 0.070) + slope*0.65;
+    float3 rz = slope*(-0.76);
+    dx += wave*(u*u*v*v);
+    f0 += rx;
+    f1 += ry;
+    f2 += rz;
 }
 
 // one side's part of the deformation (TissueWarp.SideTerm): mask m (× vmask) and its gradient, the forward-map

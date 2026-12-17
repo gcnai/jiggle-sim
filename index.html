@@ -114,6 +114,7 @@ kbd{font:inherit;font-size:11px;border:1px solid #cfd6e2;border-bottom-width:2px
     <h2 data-i18n="parameters">Parameters</h2>
     <div class="row"><label><span data-i18n="freq">Natural frequency</span> <span id="fV"></span></label><input id="f" type="range" min="0.5" max="5" step="0.05"></div>
     <div class="row"><label><span data-i18n="damping">Damping ratio ζ</span> <span id="zetaV"></span></label><input id="zeta" type="range" min="0.1" max="2" step="0.01"></div>
+    <div class="row"><label for="rippleMm"><span data-i18n="rippleMm">Upper ripple amplitude</span> <span id="rippleMmV"></span></label><input id="rippleMm" type="range" min="0" max="18" step="0.5" value="9"></div>
     <div class="row"><label><span data-i18n="tempo">Tempo</span> <span id="tempoV"></span></label><input id="tempo" type="range" min="0.6" max="1.6" step="0.01"></div>
     <div class="row"><label><span data-i18n="angle">Bow angle</span> <span id="bowV"></span></label><input id="bow" type="range" min="-90" max="90" step="1"></div>
     <div class="row"><label><span data-i18n="upper">Strength of upper ligament</span> <span id="ligUpV"></span></label><input id="ligUp" type="range" min="0" max="3" step="0.05"></div>
@@ -170,6 +171,7 @@ uniform vec3 uE;               // breast centre (+x side, rest): centre of the v
 uniform float uZF, uBS;        // front of the field (depth of the tissue + 1 cm), base slide
 uniform vec3 uC0, uC1;         // chest-wall reference of each side
 uniform vec3 uL[3], uR[3];     // displacement of base / middle / front node (torso-local)
+uniform vec4 uRipple;          // early / delayed displacement (m), left then right
 uniform vec4 uVK0, uVK1;       // volume correction: stretch axis (mirrored rest space), cross-section scale
 #ifdef SHADOW
 uniform vec3 uShC, uShX, uShY, uShL;
@@ -254,6 +256,26 @@ vec3 forwardMap(vec3 x, float s, vec3 c, vec3 a, vec3 b, vec3 f, vec4 k, out vec
   return q + c;
 }
 
+vec3 upperRipple(vec3 r, vec2 pulse, out mat3 jac){
+  // Rise from the front, then fade above the attachment. The side mask also
+  // tapers toward the clavicle. Project along the upper slope (up and back)
+  // so the delayed pulse reaches the wall even where height barely changes.
+  float h = clamp((r.y - 0.060) / 0.070, -1.0, 0.0) + clamp((r.y - 0.135) / 0.070, 0.0, 1.0);
+  float l = r.x / 0.115;
+  float u = max(0.0, 1.0 - h*h);
+  float v = max(0.0, 1.0 - l*l);
+  float t = clamp((0.65*r.y - 0.76*r.z + 0.055) / 0.140, 0.0, 1.0);
+  vec3 front = vec3(0.0, 0.0, pulse.x);
+  vec3 change = vec3(0.0, 0.72, 0.69)*pulse.y - front;
+  vec3 wave = front + change*(t*t*(3.0 - 2.0*t));
+  vec3 slope = change*(u*u*v*v*6.0*t*(1.0 - t) / 0.140);
+  vec3 rx = wave*(-4.0*l*v*u*u / 0.115);
+  vec3 ry = wave*(-4.0*h*u*v*v / 0.070) + slope*0.65;
+  vec3 rz = slope*(-0.76);
+  jac = mat3(rx, ry, rz);
+  return wave*(u*u*v*v);
+}
+
 void main(){
   vec3 x = aPos, p = x;
   vec3 n = normalize(aNrm);
@@ -269,8 +291,12 @@ void main(){
     vec3 dp = vec3(0.0), g0, g1, g2;
     if (m0 > 0.0) {
       vec3 dx = forwardMap(x, -1.0, uC0, uL[0], uL[1], uL[2], uVK0, g0, g1, g2) - x;
+      mat3 rippleJ;
+      dx += upperRipple(x - uC0, uRipple.xy, rippleJ);
       dp += dx * w0;
 #ifndef SHADOW
+      j1 += w0 * (rippleJ * t1);
+      j2 += w0 * (rippleJ * t2);
       vec3 gw = aG0 * (1.0 - 0.5 * m1) - aG1 * (0.5 * m0);
       j1 += w0 * (solve3(g0, g1, g2, t1) - t1) + dx * dot(gw, t1);
       j2 += w0 * (solve3(g0, g1, g2, t2) - t2) + dx * dot(gw, t2);
@@ -278,8 +304,12 @@ void main(){
     }
     if (m1 > 0.0) {
       vec3 dx = forwardMap(x, 1.0, uC1, uR[0], uR[1], uR[2], uVK1, g0, g1, g2) - x;
+      mat3 rippleJ;
+      dx += upperRipple(x - uC1, uRipple.zw, rippleJ);
       dp += dx * w1;
 #ifndef SHADOW
+      j1 += w1 * (rippleJ * t1);
+      j2 += w1 * (rippleJ * t2);
       vec3 gw = aG1 * (1.0 - 0.5 * m0) - aG0 * (0.5 * m1);
       j1 += w1 * (solve3(g0, g1, g2, t1) - t1) + dx * dot(gw, t1);
       j2 += w1 * (solve3(g0, g1, g2, t2) - t2) + dx * dot(gw, t2);
@@ -496,6 +526,7 @@ const messages = {
   upper: { en: "Strength of upper ligament", ja: "上部靭帯の強さ", "zh-CN": "上部韧带强度", "zh-TW": "上部韌帶強度", "pt-PT": "Força do ligamento superior", "es": "Fuerza del ligamento superior", ko: "상부 인대 강도" },
   septal: { en: "Strength of septal ligament", ja: "隔壁靭帯の強さ", "zh-CN": "隔膜韧带强度", "zh-TW": "中隔韌帶強度", "pt-PT": "Força do ligamento septal", "es": "Fuerza del ligamento septal", ko: "격막 인대 강도" },
   lower: { en: "Inframammary ligament strength", ja: "乳房下靭帯の強さ", "zh-CN": "乳房下韧带强度", "zh-TW": "乳房下韌帶強度", "pt-PT": "Força do ligamento inframamário", "es": "Fuerza del ligamento inframamario", ko: "유방 하부 인대 강도" },
+  rippleMm: { en: "Upper ripple amplitude", ja: "上部の波打ちの振幅", "zh-CN": "上部波动幅度", "zh-TW": "上部波動幅度", "pt-PT": "Amplitude da ondulação superior", es: "Amplitud de la onda superior", ko: "상부 물결 진폭" },
   stiffness: { en: "Axial/shear stiffness ratio", ja: "質点間の伸び縮みの硬さ（横ずれ比）", "zh-CN": "轴向与剪切刚度比", "zh-TW": "軸向與剪切剛度比", "pt-PT": "Rigidez axial / de corte", "es": "Rigidez axial / de corte", ko: "축 방향 강성 / 전단 강성" },
   anchors: { en: "Control points", ja: "支持点", "zh-CN": "控制点", "zh-TW": "控制點", "pt-PT": "Pontos de controlo", "es": "Puntos de control", ko: "제어점" },
   attachments: { en: "Cooper’s ligament anchors (squares)", ja: "クーパー靭帯の付着点（四角）", "zh-CN": "库珀韧带附着点（方块）", "zh-TW": "庫珀韌帶附著點（方塊）", "pt-PT": "Fixações dos ligamentos de Cooper (quadrados)", "es": "Anclajes de los ligamentos de Cooper (cuadrados)", ko: "쿠퍼 인대 부착점 (사각형)" },
@@ -641,7 +672,7 @@ function initGL() {
   // without the extension, fall back to a fixed line width (and drop the #extension line)
   if (!hasDeriv) fsrc = fsrc.replace('#extension GL_OES_standard_derivatives : enable', '#define fwidth(x) (0.02)');
   const vsrc = $('vs-mesh').textContent;
-  const common = ['uVP', 'uBodyR', 'uBodyPos', 'uE', 'uZF', 'uBS', 'uC0', 'uC1', 'uVK0', 'uVK1', 'uShC', 'uShX', 'uShY', 'uShL', 'uShR'];
+  const common = ['uVP', 'uBodyR', 'uBodyPos', 'uE', 'uZF', 'uBS', 'uC0', 'uC1', 'uVK0', 'uVK1', 'uRipple', 'uShC', 'uShX', 'uShY', 'uShL', 'uShR'];
   [progMesh, U] = link(vsrc, fsrc, [...common, 'uMode', 'uCamPos', 'uRP', 'uRN', 'uLight', 'uFill', 'uShadow', 'uShTexel', 'uCapN']);
   [progShadow, US] = link('#define SHADOW\n' + vsrc, $('fs-shadow').textContent, common);
   [progBg, UB] = link('attribute vec3 aPos;void main(){gl_Position=vec4(aPos.xy,0.,1.);}', $('fs-bg').textContent, ['uRes', 'uCamRot', 'uFocal', 'uMode']);
@@ -715,7 +746,7 @@ const mulR = (R, v) => [R[0] * v[0] + R[1] * v[1] + R[2] * v[2], R[3] * v[0] + R
 const mulRT = (R, v) => [R[0] * v[0] + R[3] * v[1] + R[6] * v[2], R[1] * v[0] + R[4] * v[1] + R[7] * v[2], R[2] * v[0] + R[5] * v[1] + R[8] * v[2]];
 
 // ---------- parameters & state ----------
-const P = { f: 2.0, zeta: 0.5, size: 1, tempo: 1, bow: 60, linkAx: 0.2, ligUp: 2.15, ligSep: 0, ligImf: 1 };   // size: from the breast volume (see updateShape)
+const P = { f: 2.0, zeta: 0.5, rippleMm: 9, size: 1, tempo: 1, bow: 60, linkAx: 0.2, ligUp: 2.15, ligSep: 0, ligImf: 1 };   // size: from the breast volume (see updateShape)
 // ---------- rest shape ----------
 // The body is the selected model's mesh, in torso-local metres (x right, y up, z forward). Its shape was measured
 // from its breast (the part in front of the chest wall, +x side) by tools/build_mesh.py:
@@ -877,7 +908,7 @@ const LAMBDA_MIN = (() => {
 
 // skin support axes slightly tilted; the main directional coupling now comes from the ligaments
 const B = [-1, 1].map(s => ({
-  s, Q: rotM(0, -0.1, s * 0.1), init: false, supKey: '',
+  s, Q: rotM(0, -0.1, s * 0.1), init: false, supKey: '', early: 0, mid: 0, late: 0,
   n: [0, 1, 2].map(() => ({ p: [0, 0, 0], v: [0, 0, 0], pa: [0, 0, 0], u: [0, 0, 0], w: [0, 0, 0] })),
   wall: [0, 1, 2].map(() => [0, 0, 0]),   // fast Maxwell element states (support frame)
   link: [0, 1].map(() => [0, 0, 0]),
@@ -971,6 +1002,14 @@ function stepTissue(b, dt) {
     n.u = mulRT(R, sub(n.p, anchor)); n.w = mulRT(R, sub(n.v, va));
     anchors.push(anchor);
   }
+  // Transport a bounded pulse up the surface. Relative velocity cancels rigid translation.
+  // Each extra low-pass stage adds ~32 ms of lag at low frequencies.
+  const speed = b.n[2].w[1] - b.n[0].w[1];
+  const drive = 0.009 * Math.tanh(speed / 0.45);
+  const lag = 1 - Math.exp(-dt / 0.032);
+  b.early += (drive - b.early) * (1 - Math.exp(-dt / 0.014));
+  b.mid += (b.early - b.mid) * lag;
+  b.late += (b.mid - b.late) * lag;
   b.init = true;
   b.anchors = anchors;
   const F =[0, 1, 2].map(i => wallForce(b, i, NODE.wall[i] * ks, prm));
@@ -1227,6 +1266,9 @@ function render() {
     gl.uniform1f(u.uBS, BASE_SLIDE);
     gl.uniform3fv(u.uC0, restLocal(-1)); gl.uniform3fv(u.uC1, restLocal(1));
     gl.uniform3fv(u.uL, dL.flat()); gl.uniform3fv(u.uR, dR.flat());
+    // Scale at render time so a paused pose can be compared without resetting the delay line.
+    const gain = P.rippleMm / 9;
+    gl.uniform4f(u.uRipple, B[0].early * gain, B[0].late * gain, B[1].early * gain, B[1].late * gain);
     gl.uniform4fv(u.uVK0, vk0); gl.uniform4fv(u.uVK1, vk1);
     gl.uniform3fv(u.uShC, shC); gl.uniform3fv(u.uShX, shX); gl.uniform3fv(u.uShY, shY); gl.uniform3fv(u.uShL, Lk);
     gl.uniform1f(u.uShR, shR);
@@ -1585,6 +1627,7 @@ document.querySelectorAll('#views button').forEach(btn => btn.onclick = () => {
 
 const fmtLig = v => +v <= 0 ? translate('none') : '×' + (+v).toFixed(2);
 const fmt = { f: v => (+v).toFixed(2) + ' Hz', zeta: v => (+v).toFixed(2), tempo: v => '×' + (+v).toFixed(2), bow: v => +v < 0 ? translate('back') + (-v).toFixed(0) + '°' : (+v).toFixed(0) + '°', ligUp: v => fmtLig(v), ligSep: v => fmtLig(v), ligImf: v => fmtLig(v), linkAx: v => '×' + (+v).toFixed(2) + (+v <= 0.3 ? translate('flexible') : +v >= 0.8 ? translate('rigid') : '') };
+fmt.rippleMm = v => (+v).toFixed(1) + ' mm';
 function syncSliders() { for (const k in fmt) { $(k).value = P[k]; $(k + 'V').textContent = fmt[k](P[k]); } }
 for (const k in fmt) $(k).addEventListener('input', e => {
   P[k] = +e.target.value; $(k + 'V').textContent = fmt[k](P[k]);
@@ -1605,6 +1648,7 @@ function setModel(id) {
     if (glOK) uploadMesh();
     updateShape();
     for (const b of B) {
+      b.early = b.mid = b.late = 0;
       b.init = false; b.supKey = '';
       for (const k of ['wall', 'link', 'wall2', 'link2']) b[k] = b[k].map(() => [0, 0, 0]);
     }

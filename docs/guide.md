@@ -59,6 +59,10 @@ Each side has three masses, at the chest wall, in the middle and at the front.
 
 Motion reaches the front last, so deformation travels like a wave. Links deform more easily along their axis than in shear. Adjust **Axial/shear stiffness ratio** to change this balance. The tissue can stretch or compress to about half its original length.
 
+### Upper surface ripple
+
+Select Side, Repeated jumps and Slow to see the changing upper contour. On each side, the difference in vertical velocity between the front and chest-wall masses drives a pulse along the upper slope. The attachment moves up and forward slightly later than the front. Motion tapers above the attachment and fades as relative motion stops. Upper ripple amplitude sets the cap from 0 to 18 mm in 0.5 mm steps, even while paused. The default is 9 mm. Set it to zero to disable only the ripple. Two 32 ms filter stages control the delay. This surface effect runs after volume correction, so the volume estimate below excludes it.
+
 ### Volume conservation
 
 The model treats fat as nearly incompressible. As tissue extends forward, its cross section narrows. The initial correction is halved because the skin keeps the base wide. A second correction adjusts cross-sectional width without changing length along the stretch. Volume stays within about 0.3% of the resting value during vertical motion. The shape becomes long and thin when stretched and short and wide when compressed.

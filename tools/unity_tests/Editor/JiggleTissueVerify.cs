@@ -120,7 +120,8 @@ public static class JiggleTissueVerify
         for (int si = 0; si < 2; si++)
         {
             int s = si == 0 ? -1 : 1;
-            st[si] = new TissueWarp.SideState { s = s, c = sim.RestLocal(s), a = sim.Displacement(si, 0), b = sim.Displacement(si, 1), f = sim.Displacement(si, 2) };
+            st[si] = new TissueWarp.SideState { s = s, c = sim.RestLocal(s), a = sim.Displacement(si, 0), b = sim.Displacement(si, 1), f = sim.Displacement(si, 2),
+                    early = sim.B[si].early, late = sim.B[si].late };
             w.VolumeCorrection(si, st[si].a, st[si].b, st[si].f, out st[si].k, out st[si].w);
         }
         return st;
@@ -259,7 +260,7 @@ public static class JiggleTissueVerify
             cs.SetVector("_Rot2", new Vector4((float)w.Rot.m6, (float)w.Rot.m7, (float)w.Rot.m8));
             for (int si = 0; si < 2; si++)
             {
-                cs.SetVector("_C" + si, V4(st[si].c)); cs.SetVector("_A" + si, V4(st[si].a)); cs.SetVector("_B" + si, V4(st[si].b));
+                cs.SetVector("_C" + si, V4(st[si].c)); cs.SetVector("_A" + si, V4(st[si].a, st[si].early)); cs.SetVector("_B" + si, V4(st[si].b, st[si].late));
                 cs.SetVector("_F" + si, V4(st[si].f)); cs.SetVector("_K" + si, V4(st[si].k, st[si].w));
             }
             cs.SetFloat("_Expand", expand); cs.SetFloat("_Blend", blend);
@@ -311,7 +312,7 @@ public static class JiggleTissueVerify
         cs.SetVector("_Rot2", new Vector4((float)w.Rot.m6, (float)w.Rot.m7, (float)w.Rot.m8));
         for (int si = 0; si < 2; si++)
         {
-            cs.SetVector("_C" + si, V4(st[si].c)); cs.SetVector("_A" + si, V4(st[si].a)); cs.SetVector("_B" + si, V4(st[si].b));
+            cs.SetVector("_C" + si, V4(st[si].c)); cs.SetVector("_A" + si, V4(st[si].a, st[si].early)); cs.SetVector("_B" + si, V4(st[si].b, st[si].late));
             cs.SetVector("_F" + si, V4(st[si].f)); cs.SetVector("_K" + si, V4(st[si].k, st[si].w));
         }
         cs.Dispatch(k, (N + 63) / 64, 1, 1);
@@ -413,7 +414,8 @@ public static class JiggleTissueVerify
             for (int si = 0; si < 2; si++)
             {
                 int s = si == 0 ? -1 : 1;
-                st[si] = new TissueWarp.SideState { s = s, c = sim.RestLocal(s), a = sim.Displacement(si, 0), b = sim.Displacement(si, 1), f = sim.Displacement(si, 2) };
+                st[si] = new TissueWarp.SideState { s = s, c = sim.RestLocal(s), a = sim.Displacement(si, 0), b = sim.Displacement(si, 1), f = sim.Displacement(si, 2),
+                    early = sim.B[si].early, late = sim.B[si].late };
                 st[si].k = w.StretchAxis(si, st[si].a, st[si].f); st[si].w = rend.CpuVolumeScale(si);
             }
             Color[][] px = new Color[2][];

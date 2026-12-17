@@ -78,6 +78,7 @@ static class MeshCheck
         foreach (var cfg in new[] { "default", "variant" })
         {
             var meta = JsonDocument.Parse(File.ReadAllText(Path.Combine(dir, cfg + ".json"))).RootElement;
+            var ripple = ReadF64(Path.Combine(dir, cfg + ".ripple.bin"));
             var outp = ReadF64(Path.Combine(dir, cfg + ".output.bin"));
             var md = models.First(m => m.id == meta.GetProperty("model").GetString());
             var sim = new TissueSim { Shape = WarpTests.ShapeOf(md.shape, md.vol) };
@@ -95,6 +96,12 @@ static class MeshCheck
                 for (int smp = a; smp < b; smp++) { int o = smp * 27 + 1 + (1 * 3 + 2) * 3; double v = f(new V3(outp[o], outp[o + 1], outp[o + 2])); if (v > bv) { bv = v; best = smp; } }
                 picks.Add((scen, best));
             }
+            // Also sample the strongest delayed pulse, which need not coincide with a node extremum.
+            var jump = meta.GetProperty("scenarios").EnumerateArray().First(e => e.GetProperty("name").GetString() == "jump");
+            int stride = meta.GetProperty("outEvery").GetInt32();
+            int peak = Enumerable.Range(jump.GetProperty("startStep").GetInt32() / stride, jump.GetProperty("steps").GetInt32() / stride)
+                .OrderByDescending(i => Math.Abs(ripple[4*i + 3])).First();
+            picks.Add(("root", peak));
             foreach (var (name, smp) in picks)
             {
                 var st = new TissueWarp.SideState[2];
@@ -102,20 +109,40 @@ static class MeshCheck
                 {
                     int s = si == 0 ? -1 : 1;
                     V3 U(int node) { int o = smp * 27 + 1 + (si * 3 + node) * 3; return new V3(outp[o], outp[o + 1], outp[o + 2]) + sim.NodeOff(s, node); }
-                    st[si] = new TissueWarp.SideState { s = s, c = sim.RestLocal(s), a = U(0), b = U(1), f = U(2) };
+                    st[si] = new TissueWarp.SideState { s = s, c = sim.RestLocal(s), a = U(0), b = U(1), f = U(2),
+                        early = ripple[4*smp + 2*si], late = ripple[4*smp + 2*si + 1] };
                     w.VolumeCorrection(si, st[si].a, st[si].b, st[si].f, out st[si].k, out st[si].w);
                 }
                 int nV = md.pos.Length;
+                int rootCount = 0;
+                double rootMotion = 0;
+                var baseline = (TissueWarp.SideState[])st.Clone();
+                for (int si = 0; si < 2; si++) baseline[si].early = baseline[si].late = 0;
                 var pos = new double[3 * nV]; var nrm = new double[3 * nV];
                 for (int v = 0; v < nV; v++)
                 {
                     V3 p = md.pos[v], n = md.nrm[v], t = new V3(1, 0, 0);
                     w.DeformVertex(ref p, ref n, ref t, st[0], st[1], md.m0[v], md.g0[v], md.m1[v], md.g1[v]);
+                    V3 r = md.pos[v] - st[1].c;
+                    if (name == "root" && Math.Abs(r.x) < 0.025 && Math.Abs(r.y - 0.130) < 0.010 && Math.Abs(r.z) < 0.020)
+                    {
+                        V3 q = md.pos[v], normal = md.nrm[v], tangent = new V3(1, 0, 0);
+                        w.DeformVertex(ref q, ref normal, ref tangent, baseline[0], baseline[1], md.m0[v], md.g0[v], md.m1[v], md.g1[v]);
+                        rootMotion += (p - q).Length;
+                        rootCount++;
+                    }
                     pos[3 * v] = p.x; pos[3 * v + 1] = p.y; pos[3 * v + 2] = p.z; nrm[3 * v] = n.x; nrm[3 * v + 1] = n.y; nrm[3 * v + 2] = n.z;
+                }
+                if (name == "root")
+                {
+                    Console.WriteLine($"[root] {md.id}: {rootCount} vertices, mean ripple {1000*rootMotion/rootCount:F2} mm");
+                    if (rootCount == 0 || !(rootMotion/rootCount > 0.5*Math.Abs(st[1].late)))
+                        throw new Exception("Upper attachment lost the delayed pulse");
                 }
                 states.Add(new
                 {
                     model = md.id, cfg, name, t = smp / 1000.0,
+                    uRipple = new[] { st[0].early, st[0].late, st[1].early, st[1].late },
                     uL = new[] { st[0].a, st[0].b, st[0].f }.SelectMany(Arr), uR = new[] { st[1].a, st[1].b, st[1].f }.SelectMany(Arr),
                     uVK0 = new[] { st[0].k.x, st[0].k.y, st[0].k.z, st[0].w }, uVK1 = new[] { st[1].k.x, st[1].k.y, st[1].k.z, st[1].w },
                     uC0 = Arr(st[0].c), uC1 = Arr(st[1].c), uE = Arr(w.E), uZF = w.Zf, uBS = TissueWarp.BaseSlide,

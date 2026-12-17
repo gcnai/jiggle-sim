@@ -180,6 +180,7 @@ public class DemoPanel : MonoBehaviour
         GUILayout.Label("パラメータ", h2);
         tissue.frequency = Slider("基本振動数", $"{tissue.frequency:0.00} Hz", tissue.frequency, 0.5f, 5f, 0.05f);
         tissue.damping = Slider("減衰（粘弾性）ζ", $"{tissue.damping:0.00}", tissue.damping, 0.1f, 2f, 0.01f);
+        tissue.rippleMm = Slider("上部の波打ちの振幅", $"{tissue.rippleMm:0.0} mm", tissue.rippleMm, 0f, 18f, 0.5f);
         motion.tempo = Slider("テンポ", $"×{motion.tempo:0.00}", motion.tempo, 0.6f, 1.6f, 0.01f);
         motion.bowAngle = Slider("お辞儀の角度（−で上向きに反る）", motion.bowAngle < 0 ? $"上向き {-motion.bowAngle:0}°" : $"{motion.bowAngle:0}°", motion.bowAngle, -90f, 90f, 1f);
         tissue.ligamentUpper = Slider("上部靭帯の強さ（主に重さを支える）", Lig(tissue.ligamentUpper), tissue.ligamentUpper, 0f, 3f, 0.05f);

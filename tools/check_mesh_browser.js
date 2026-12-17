@@ -1,7 +1,7 @@
 // Compares index.html's vertex shader with the Unity port on the real meshes.
 //
 // 1. dotnet run -c Release --project tools/compare -- tools/out mesh   (writes tools/out/mesh_check.json: both
-//    models deformed by TissueWarp.DeformVertex with the mesh masks, as Unity does, at 10 recorded moments)
+//    models deformed by TissueWarp.DeformVertex with the mesh masks, as Unity does, at 12 recorded moments)
 // 2. serve the repository (python -m http.server), open index.html, paste this file into the console and run
 //    await checkMesh('tools/out/mesh_check.json')
 // Runs the page's own vertex shader (the vs-mesh script, unchanged up to the final transform) with the same node
@@ -42,6 +42,7 @@ async function checkMesh(url, doubleInputs = false) {   // doubleInputs: C#'s re
     const inN = doubleInputs ? new Float32Array(st.inN) : MESH.nrm, inG0 = doubleInputs ? new Float32Array(st.inG0) : MESH.g0, inG1 = doubleInputs ? new Float32Array(st.inG1) : MESH.g1;
     const bufs = [buf(MESH.pos, 3, 'aPos'), buf(inN, 3, 'aNrm'), buf(mask, 4, 'aMask'), buf(inG0, 3, 'aG0'), buf(inG1, 3, 'aG1'), buf(idx, 1, 'aIdx')];
     gl.uniform3fv(U('uL'), st.uL); gl.uniform3fv(U('uR'), st.uR);
+    gl.uniform4fv(U('uRipple'), st.uRipple);
     gl.uniform4fv(U('uVK0'), st.uVK0); gl.uniform4fv(U('uVK1'), st.uVK1);
     gl.uniform3fv(U('uC0'), st.uC0); gl.uniform3fv(U('uC1'), st.uC1); gl.uniform3fv(U('uE'), st.uE);
     gl.uniform1f(U('uZF'), st.uZF); gl.uniform1f(U('uBS'), st.uBS); gl.uniform2f(U('uGrid'), W, H);

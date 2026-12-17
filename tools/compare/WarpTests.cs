@@ -180,6 +180,7 @@ static partial class WarpTests
     public static bool MaskTest(string dir)
     {
         var meta = JsonDocument.Parse(File.ReadAllText(Path.Combine(dir, "variant.json"))).RootElement;
+        var ripple = ReadF64(Path.Combine(dir, "variant.ripple.bin"));
         var outp = ReadF64(Path.Combine(dir, "variant.output.bin"));
         var sim = new TissueSim { Shape = ShapeOf(meta) };
         var A = meta.GetProperty("ANCH_ADJ");
@@ -195,7 +196,8 @@ static partial class WarpTests
             {
                 int s = si == 0 ? -1 : 1;
                 V3 U(int node) { int o = smp * 27 + 1 + (si * 3 + node) * 3; return new V3(outp[o], outp[o + 1], outp[o + 2]) + sim.NodeOff(s, node); }
-                st[si] = new TissueWarp.SideState { s = s, c = sim.RestLocal(s), a = U(0), b = U(1), f = U(2) };
+                st[si] = new TissueWarp.SideState { s = s, c = sim.RestLocal(s), a = U(0), b = U(1), f = U(2),
+                    early = ripple[4*smp + 2*si], late = ripple[4*smp + 2*si + 1] };
                 w.VolumeCorrection(si, st[si].a, st[si].b, st[si].f, out st[si].k, out st[si].w);
             }
             for (int i = 0; i < 400; i++)
@@ -231,6 +233,7 @@ static partial class WarpTests
     public static bool DeformTest(string dir)
     {
         var meta = JsonDocument.Parse(File.ReadAllText(Path.Combine(dir, "variant.json"))).RootElement;
+        var ripple = ReadF64(Path.Combine(dir, "variant.ripple.bin"));
         var outp = ReadF64(Path.Combine(dir, "variant.output.bin"));
         var sim = new TissueSim { Shape = ShapeOf(meta) };
         var A = meta.GetProperty("ANCH_ADJ");
@@ -246,7 +249,8 @@ static partial class WarpTests
             {
                 int s = si == 0 ? -1 : 1;
                 V3 U(int node) { int o = smp * 27 + 1 + (si * 3 + node) * 3; return new V3(outp[o], outp[o + 1], outp[o + 2]) + sim.NodeOff(s, node); }
-                st[si] = new TissueWarp.SideState { s = s, c = sim.RestLocal(s), a = U(0), b = U(1), f = U(2) };
+                st[si] = new TissueWarp.SideState { s = s, c = sim.RestLocal(s), a = U(0), b = U(1), f = U(2),
+                    early = ripple[4*smp + 2*si], late = ripple[4*smp + 2*si + 1] };
                 w.VolumeCorrection(si, st[si].a, st[si].b, st[si].f, out st[si].k, out st[si].w);
             }
             for (int i = 0; i < 400; i++)

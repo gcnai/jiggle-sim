@@ -31,6 +31,8 @@ namespace JiggleTissue
         [Range(0.5f, 5f)] public float frequency = 2.0f;
         [Tooltip("減衰比 ζ（index.html 0.1〜2）。ハイ 0.75 / 標準 0.5 / ソフト 0.25")]
         [Range(0.1f, 2f)] public float damping = 0.5f;
+        [Tooltip("上部の波打ちの最大振幅（mm）。0 で波打ちのみ無効")]
+        [Range(0f, 18f)] public float rippleMm = 9f;
         [Tooltip("組織内の連結の、連結方向の硬さ（小さいほどよく伸び縮み）")]
         [Range(0.1f, 1f)] public float linkAxial = 0.2f;
         [Tooltip("クーパー靭帯の強さ（0 でなし）")]

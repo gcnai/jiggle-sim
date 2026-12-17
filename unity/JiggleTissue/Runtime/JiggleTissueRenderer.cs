@@ -128,7 +128,10 @@ namespace JiggleTissue
                 C[side] = sim.RestLocal(s);
                 Ad[side] = sim.Displacement(side, 0); Bd[side] = sim.Displacement(side, 1); Fd[side] = sim.Displacement(side, 2);
                 K[side] = warp.StretchAxis(side, Ad[side], Fd[side]);
-                va[side] = V4(Ad[side]); vb[side] = V4(Bd[side]); vf[side] = V4(Fd[side]);
+                double gain = Mathf.Clamp(tissue.rippleMm, 0f, 18f) / 9.0;
+                va[side] = V4(Ad[side], sim.B[side].early * gain);
+                vb[side] = V4(Bd[side], sim.B[side].late * gain);
+                vf[side] = V4(Fd[side]);
             }
 
             bool gpu = UsingGpuVolume && DispatchVolume();
@@ -165,8 +168,8 @@ namespace JiggleTissue
                 mpb.SetVector(ID.Rot2, new Vector4((float)rot.m6, (float)rot.m7, (float)rot.m8, 0));
                 for (int side = 0; side < 2; side++)
                 {
-                    mpb.SetVector(ID.C[side], V4(C[side])); mpb.SetVector(ID.A[side], V4(Ad[side]));
-                    mpb.SetVector(ID.B[side], V4(Bd[side])); mpb.SetVector(ID.F[side], V4(Fd[side]));
+                    mpb.SetVector(ID.C[side], V4(C[side])); mpb.SetVector(ID.A[side], va[side]);
+                    mpb.SetVector(ID.B[side], vb[side]); mpb.SetVector(ID.F[side], V4(Fd[side]));
                     mpb.SetVector(ID.K[side], V4(K[side], cpuW[side]));
                 }
                 mpb.SetFloat(ID.VolFromTex, gpu ? 1 : 0);

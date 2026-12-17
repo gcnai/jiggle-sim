@@ -6,6 +6,7 @@
 //   <out>/<config>.input.bin    Float64 per step: torso.p (3), torso.R row-major (9)
 //   <out>/<config>.output.bin   Float64 every OUT_EVERY steps: t, node displacement u per side/node (2×3×3),
 //                               ligament tension T per side (2×4)
+//   <out>/<config>.ripple.bin   Float64 at the same samples: early and delayed offsets per side (2×2)
 // The C# port replays the recorded torso pose and is compared against the recorded node motion.
 //
 // usage: node tools/record_reference.mjs [outDir]
@@ -63,6 +64,7 @@ const driver = `
   const nOut = Math.floor(totalSteps / outEvery);
   const inp = new Float64Array(totalSteps * 12);
   const out = new Float64Array(nOut * 27);
+  const ripple = new Float64Array(nOut * 4); // early, late per side
   const marks = [];
   let k = 0, o = 0;
   for (const [name, sec, setup] of scen) {
@@ -77,11 +79,12 @@ const driver = `
         let w = o * 27; out[w++] = t;
         for (const b of B) for (let i = 0; i < 3; i++) { out[w++] = b.n[i].u[0]; out[w++] = b.n[i].u[1]; out[w++] = b.n[i].u[2]; }
         for (const b of B) for (let l = 0; l < 4; l++) out[w++] = b.lig[l].T;
+        ripple.set([B[0].early, B[0].late, B[1].early, B[1].late], o * 4);
         o++;
       }
     }
   }
-  return { inp, out, marks, totalSteps, nOut, P: { ...P }, ANCH_ADJ: JSON.parse(JSON.stringify(ANCH_ADJ)), DT,
+  return { inp, out, ripple, marks, totalSteps, nOut, P: { ...P }, ANCH_ADJ: JSON.parse(JSON.stringify(ANCH_ADJ)), DT,
            model: MODEL.id, shape: MODEL.shape, vol: MODEL.vol };
 })()`;
 
@@ -97,6 +100,7 @@ for (const [cname, cfg] of Object.entries(CONFIGS)) {
   const ms = performance.now() - t0;
   fs.writeFileSync(path.join(outDir, `${cname}.input.bin`), Buffer.from(r.inp.buffer));
   fs.writeFileSync(path.join(outDir, `${cname}.output.bin`), Buffer.from(r.out.buffer));
+  fs.writeFileSync(path.join(outDir, cname + ".ripple.bin"), Buffer.from(r.ripple.buffer));
   const meta = {
     config: cname, dt: r.DT, totalSteps: r.totalSteps, outEvery: OUT_EVERY, nOut: r.nOut,
     inputLayout: 'per step: p[3], R[9] row-major (sim frame: x = character left, y up, z forward; world y up)',

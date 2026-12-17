@@ -34,6 +34,7 @@ JT_Side JT_MakeSide(float s, float4 c, float4 a, float4 b, float4 f, float4 k)
 {
     JT_Side st;
     st.s = s; st.c = c.xyz; st.a = a.xyz; st.b = b.xyz; st.f = f.xyz; st.k = k.xyz; st.w = k.w;
+    st.pulse = float2(a.w, b.w);
     return st;
 }
 

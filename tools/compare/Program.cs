@@ -20,7 +20,7 @@ static class Program
     sealed class Ref
     {
         public string name; public double dt; public int steps, outEvery, nOut;
-        public double[] inp, outp;
+        public double[] inp, outp, ripple;
         public List<(string name, int start, int steps)> scen = new();
         public JsonElement meta;
     }
@@ -58,6 +58,7 @@ static class Program
         {
             name = cfg, meta = meta, dt = meta.GetProperty("dt").GetDouble(), steps = meta.GetProperty("totalSteps").GetInt32(),
             outEvery = meta.GetProperty("outEvery").GetInt32(), nOut = meta.GetProperty("nOut").GetInt32(),
+            ripple = ReadF64(Path.Combine(dir, cfg + ".ripple.bin")),
             inp = ReadF64(Path.Combine(dir, cfg + ".input.bin")), outp = ReadF64(Path.Combine(dir, cfg + ".output.bin"))
         };
         foreach (var s in meta.GetProperty("scenarios").EnumerateArray())
@@ -116,6 +117,9 @@ static class Program
             double eu = 0, et = 0;
             for (int s = 0; s < 2; s++)
             {
+                int j = 4 * smp + 2 * s;
+                if (!(Math.Abs(sim.B[s].early - r.ripple[j]) < 1e-8 && Math.Abs(sim.B[s].late - r.ripple[j+1]) < 1e-8))
+                    throw new Exception($"Ripple mismatch at {sc} sample {smp} side {s}");
                 for (int i = 0; i < 3; i++) eu = Math.Max(eu, (sim.B[s].n[i].u - RefU(r, smp, s, i)).Length);
                 for (int l = 0; l < 4; l++)
                 {

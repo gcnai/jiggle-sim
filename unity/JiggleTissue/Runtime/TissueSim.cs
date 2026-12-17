@@ -291,6 +291,7 @@ namespace JiggleTissue
             public int s;                         // −1 / +1
             public M3 Q;
             public bool init;
+            public double early, mid, late; // upper surface pulse in metres
             public string supKey = "";
             public readonly Node[] n = { new Node(), new Node(), new Node() };
             public readonly V3[] wall = new V3[3], link = new V3[2], wall2 = new V3[3], link2 = new V3[2];
@@ -327,6 +328,7 @@ namespace JiggleTissue
             foreach (var b in B)
             {
                 b.init = false;
+                b.early = b.mid = b.late = 0;
                 for (int i = 0; i < 3; i++) { b.wall[i] = V3.Zero; b.wall2[i] = V3.Zero; b.n[i].v = V3.Zero; b.n[i].u = V3.Zero; b.n[i].w = V3.Zero; }
                 for (int j = 0; j < 2; j++) { b.link[j] = V3.Zero; b.link2[j] = V3.Zero; }
             }
@@ -546,6 +548,13 @@ namespace JiggleTissue
                 n.u = R.MulT(n.p - anchor); n.w = R.MulT(n.v - va);
                 b.anchors[i] = anchor;
             }
+            // Match stepTissue's velocity-driven delay line in index.html.
+            double speed = b.n[2].w.y - b.n[0].w.y;
+            double drive = 0.009 * Math.Tanh(speed / 0.45);
+            double lag = 1 - Math.Exp(-dt / 0.032);
+            b.early += (drive - b.early) * (1 - Math.Exp(-dt / 0.014));
+            b.mid += (b.early - b.mid) * lag;
+            b.late += (b.mid - b.late) * lag;
             b.init = true;
             Span<V3> F = stackalloc V3[3];
             for (int i = 0; i < 3; i++) F[i] = WallForce(b, i, NODE_WALL[i] * ks, prm);
